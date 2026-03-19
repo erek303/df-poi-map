@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>大丰区城区 · 购物业态 POI</title>
+  <style>
+    :root {
+      --topbar-h: 52px;
+      --bottom-nav-h: 56px;
+      --sidebar-w: 272px;
+      --color-mall:  #e53935;
+      --color-conv:  #43a047;
+      --color-super: #1e88e5;
+      --color-survey:#4caf50;
+      --color-primary:#1976d2;
+      --color-bg: #f0f2f5;
+      --color-card: #fff;
+      --radius: 12px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'PingFang SC','Microsoft YaHei',sans-serif; background:var(--color-bg); }
+
+    /* ══════════════════════════════════
+       顶部导航栏
+    ══════════════════════════════════ */
+    .topbar {
+      position:fixed; top:0; left:0; right:0; z-index:500;
+      height:var(--topbar-h); background:#1a2035; color:#fff;
+      display:flex; align-items:center; padding:0 14px; gap:10px;
+      box-shadow:0 2px 10px rgba(0,0,0,.4);
+    }
+    .topbar .logo { font-size:14px; font-weight:700; white-space:nowrap; }
+    .topbar .logo span { color:#4fc3f7; }
+    .topbar .spacer { flex:1; }
+    .topbar .badge {
+      display:flex; flex-direction:column; align-items:center;
+      background:rgba(255,255,255,.1); border-radius:8px; padding:3px 10px; min-width:52px;
+    }
+    .topbar .badge .num { font-size:16px; font-weight:700; color:#4fc3f7; line-height:1.1; }
+    .topbar .badge .lbl { font-size:10px; color:#aaa; }
+    .topbar .badge.green .num { color:#81c784; }
+
+    /* ══════════════════════════════════
+       地图容器
+    ══════════════════════════════════ */
+    #map {
+      position:fixed;
+      top:var(--topbar-h); left:0; right:0;
+      bottom:0;
+      z-index:1;
+    }
+    /* 桌面端：地图右移给侧边栏让位 */
+    @media (min-width:768px) {
+      #map { left:var(--sidebar-w); bottom:0; }
+    }
+
+    /* ══════════════════════════════════
+       地图浮动控件（右上角）
+    ══════════════════════════════════ */
+    .map-fab-group {
+      position:fixed; top:calc(var(--topbar-h) + 10px); right:10px; z-index:200;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .map-fab {
+      background:#fff; border:none; border-radius:8px;
+      padding:8px 12px; font-size:12px; font-weight:600; color:#444;
+      box-shadow:0 2px 8px rgba(0,0,0,.2); cursor:pointer; white-space:nowrap;
+      transition:all .2s; min-height:36px;
+    }
+    .map-fab:active { transform:scale(.95); }
+    .map-fab.active-map { background:var(--color-primary); color:#fff; }
+    .map-fab.active-view { background:#e65100; color:#fff; }
+    .map-fab.active-boundary { background:var(--color-primary); color:#fff; }
+
+    /* ══════════════════════════════════
+       桌面端侧边栏
+    ══════════════════════════════════ */
+    .sidebar {
+      display:none;
+      position:fixed; top:var(--topbar-h); left:0; bottom:0;
+      width:var(--sidebar-w); z-index:300;
+      background:#fff; flex-direction:column;
+      box-shadow:2px 0 10px rgba(0,0,0,.1);
+      overflow:hidden;
+    }
+    @media (min-width:768px) {
+      .sidebar { display:flex; }
+    }
+
+    /* ══════════════════════════════════
+       手机端底部导航栏
+    ══════════════════════════════════ */
+    .bottom-nav {
+      display:flex;
+      position:fixed; bottom:0; left:0; right:0; z-index:400;
+      height:var(--bottom-nav-h); background:#fff;
+      box-shadow:0 -2px 10px rgba(0,0,0,.12);
+    }
+    .bottom-nav-item {
+      flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:2px; cursor:pointer; border:none; background:transparent;
+      font-size:10px; color:#888; transition:color .2s;
+    }
+    .bottom-nav-item .icon { font-size:20px; line-height:1; }
+    .bottom-nav-item.active { color:var(--color-primary); }
+    @media (min-width:768px) {
+      .bottom-nav { display:none; }
+    }
+
+    /* ══════════════════════════════════
+       手机端底部抽屉
+    ══════════════════════════════════ */
+    .drawer-overlay {
+      display:none; position:fixed; inset:0; z-index:350;
+      background:rgba(0,0,0,.4); transition:opacity .3s;
+    }
+    .drawer-overlay.open { display:block; }
+    .drawer {
+      position:fixed; left:0; right:0; bottom:0; z-index:360;
+      background:#fff; border-radius:16px 16px 0 0;
+      transform:translateY(100%); transition:transform .35s cubic-bezier(.4,0,.2,1);
+      max-height:80vh; display:flex; flex-direction:column;
+      box-shadow:0 -4px 20px rgba(0,0,0,.2);
+    }
+    .drawer.open { transform:translateY(0); }
+    .drawer-handle {
+      width:40px; height:4px; background:#ddd; border-radius:2px;
+      margin:10px auto 0;
+    }
+    .drawer-title {
+      font-size:15px; font-weight:700; color:#222;
+      padding:10px 16px 8px; border-bottom:1px solid #f0f0f0;
+    }
+    .drawer-body { flex:1; overflow-y:auto; padding:12px 14px 20px; }
+    .drawer-body::-webkit-scrollbar { display:none; }
+    @media (min-width:768px) {
+      .drawer, .drawer-overlay { display:none !important; }
+    }
+
+    /* ══════════════════════════════════
+       公共面板样式（侧边栏 & 抽屉共用）
+    ══════════════════════════════════ */
+    .panel-tabs {
+      display:flex; border-bottom:1px solid #eee; flex-shrink:0;
+    }
+    .panel-tab {
+      flex:1; padding:11px 0; text-align:center; font-size:13px;
+      cursor:pointer; color:#888; border-bottom:2px solid transparent;
+      transition:all .2s; font-weight:500;
+    }
+    .panel-tab.active { color:var(--color-primary); border-bottom-color:var(--color-primary); font-weight:700; }
+
+    .panel-content { display:none; flex:1; overflow-y:auto; padding:12px; }
+    .panel-content.active { display:block; }
+    .panel-content::-webkit-scrollbar { width:3px; }
+    .panel-content::-webkit-scrollbar-thumb { background:#e0e0e0; border-radius:2px; }
+
+    /* 调研状态快速筛选 */
+    .survey-filter {
+      display:flex; gap:6px; padding:8px 10px; border-bottom:1px solid #eee;
+      flex-shrink:0; background:#f9fbe7;
+    }
+    .sf-btn {
+      flex:1; padding:7px 0; border:1.5px solid #ddd; background:#fff;
+      border-radius:8px; font-size:12px; cursor:pointer; color:#666;
+      transition:all .2s; font-weight:500;
+    }
+    .sf-btn.active { background:#e65100; color:#fff; border-color:#e65100; }
+    .sf-btn.active.surveyed { background:var(--color-survey); border-color:var(--color-survey); }
+
+    /* 视图 & 地图切换（侧边栏内） */
+    .switch-row {
+      display:flex; gap:6px; padding:8px 10px; border-bottom:1px solid #eee; flex-shrink:0;
+    }
+    .sw-btn {
+      flex:1; padding:6px 0; border:1.5px solid #ddd; background:#fff;
+      border-radius:8px; font-size:12px; cursor:pointer; color:#555; transition:all .2s;
+    }
+    .sw-btn.active-view { background:#e65100; color:#fff; border-color:#e65100; }
+    .sw-btn.active-map  { background:var(--color-primary); color:#fff; border-color:var(--color-primary); }
+
+    /* 筛选组 */
+    .filter-group { margin-bottom:14px; }
+    .filter-group-title {
+      font-size:12px; font-weight:700; color:#444; margin-bottom:6px;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:6px 10px; background:#f5f7fa; border-radius:8px;
+    }
+    .toggle-all { font-size:11px; color:var(--color-primary); cursor:pointer; font-weight:400; }
+    .filter-item {
+      display:flex; align-items:center; gap:8px; padding:6px 8px;
+      border-radius:6px; cursor:pointer; transition:background .15s;
+    }
+    .filter-item:hover { background:#f0f4ff; }
+    .filter-item input[type=checkbox] { width:16px; height:16px; cursor:pointer; accent-color:var(--color-primary); flex-shrink:0; }
+    .filter-item label { font-size:12px; color:#555; cursor:pointer; flex:1; }
+    .count-badge {
+      font-size:11px; color:#fff; background:#bdbdbd;
+      border-radius:10px; padding:1px 7px; min-width:22px; text-align:center;
+    }
+    .count-badge.has-data { background:var(--color-primary); }
+
+    /* 统计卡片 */
+    .stat-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+    .stat-card { border-radius:10px; padding:10px; text-align:center; }
+    .stat-card.blue   { background:linear-gradient(135deg,#e3f2fd,#bbdefb); }
+    .stat-card.green  { background:linear-gradient(135deg,#e8f5e9,#c8e6c9); }
+    .stat-card.orange { background:linear-gradient(135deg,#fff3e0,#ffe0b2); }
+    .stat-card.purple { background:linear-gradient(135deg,#f3e5f5,#e1bee7); }
+    .stat-card.lime   { background:linear-gradient(135deg,#f9fbe7,#f0f4c3); }
+    .stat-card .num   { font-size:24px; font-weight:700; }
+    .stat-card.blue   .num { color:#1565c0; }
+    .stat-card.green  .num { color:#2e7d32; }
+    .stat-card.orange .num { color:#e65100; }
+    .stat-card.purple .num { color:#6a1b9a; }
+    .stat-card.lime   .num { color:#827717; }
+    .stat-card .lbl   { font-size:11px; color:#666; margin-top:2px; }
+    .chart-wrap { height:200px; }
+
+    /* 列表 */
+    .search-box {
+      width:100%; padding:9px 12px; border:1.5px solid #ddd; border-radius:10px;
+      font-size:13px; margin-bottom:10px; outline:none;
+    }
+    .search-box:focus { border-color:var(--color-primary); }
+    .poi-item {
+      padding:10px 12px; border-radius:8px; cursor:pointer; margin-bottom:6px;
+      border:1px solid #eee; transition:all .15s; position:relative;
+    }
+    .poi-item:active { background:#e3f2fd; }
+    .poi-item.surveyed-item { border-left:3px solid var(--color-survey); background:#f1f8e9; }
+    .poi-name { font-size:13px; font-weight:700; color:#222; padding-right:28px; }
+    .poi-addr { font-size:11px; color:#999; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .poi-tags { margin-top:5px; display:flex; gap:4px; flex-wrap:wrap; }
+    .poi-type-tag { display:inline-block; font-size:10px; padding:2px 8px; border-radius:10px; color:#fff; }
+    .tag-mall  { background:var(--color-mall); }
+    .tag-conv  { background:var(--color-conv); }
+    .tag-super { background:var(--color-super); }
+    .tag-surveyed { background:var(--color-survey); }
+    .poi-check {
+      position:absolute; top:10px; right:10px;
+      width:22px; height:22px; border-radius:50%;
+      border:2px solid #ccc; background:#fff;
+      display:flex; align-items:center; justify-content:center;
+      font-size:12px; cursor:pointer; transition:all .2s; flex-shrink:0;
+    }
+    .poi-check.checked { background:var(--color-survey); border-color:var(--color-survey); color:#fff; }
+
+    /* 图例 */
+    .legend {
+      padding:8px 12px; border-top:1px solid #eee; flex-shrink:0;
+      display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    }
+    .legend-item { display:flex; align-items:center; gap:4px; font-size:11px; color:#666; }
+    .legend-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .legend-ring { width:12px; height:12px; border-radius:50%; border:2px solid var(--color-survey); background:rgba(76,175,80,.15); flex-shrink:0; }
+
+    /* 采集面板 */
+    .collect-panel {
+      position:fixed; bottom:calc(var(--bottom-nav-h) + 8px); right:10px; z-index:200;
+      background:#fff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.15);
+      width:min(300px, calc(100vw - 20px)); overflow:hidden;
+    }
+    @media (min-width:768px) {
+      .collect-panel { bottom:12px; }
+    }
+    .collect-header {
+      background:#1a2035; color:#fff; padding:10px 14px;
+      display:flex; align-items:center; justify-content:space-between;
+      cursor:pointer; font-size:13px; font-weight:600;
+    }
+    .collect-body { padding:12px; display:none; }
+    .collect-body.open { display:block; }
+    .quota-row { display:flex; gap:8px; margin-bottom:8px; }
+    .quota-item { flex:1; text-align:center; background:#f5f7fa; border-radius:8px; padding:6px; }
+    .quota-item .qnum { font-size:16px; font-weight:700; color:var(--color-primary); }
+    .quota-item .qlbl { font-size:10px; color:#888; }
+    .progress-bar { height:3px; background:#e0e0e0; border-radius:2px; margin-bottom:8px; overflow:hidden; }
+    .progress-fill { height:100%; background:var(--color-primary); border-radius:2px; transition:width .3s; width:0%; }
+    .collect-row { display:flex; gap:8px; margin-bottom:8px; }
+    .collect-btn {
+      flex:1; padding:8px; border:none; border-radius:8px;
+      font-size:12px; cursor:pointer; font-weight:700; transition:all .2s;
+    }
+    .collect-btn.primary { background:var(--color-primary); color:#fff; }
+    .collect-btn.primary:disabled { background:#90a4ae; cursor:not-allowed; }
+    .collect-btn.secondary { background:#f5f5f5; color:#444; border:1px solid #ddd; }
+    .collect-log {
+      background:#1a2035; border-radius:6px; padding:8px;
+      height:70px; overflow-y:auto; font-size:11px; color:#81d4fa; font-family:monospace;
+    }
+
+    /* 信息弹窗内的调研按钮 */
+    .iw-survey-btn {
+      display:flex; align-items:center; gap:8px; margin-top:10px;
+      padding:9px 14px; border-radius:10px; cursor:pointer;
+      border:2px solid #ddd; background:#f9f9f9;
+      font-size:13px; font-weight:700; color:#666;
+      transition:all .2s; width:100%;
+    }
+    .iw-survey-btn:hover, .iw-survey-btn:active { border-color:var(--color-survey); color:#2e7d32; background:#f1f8e9; }
+    .iw-survey-btn.surveyed { border-color:var(--color-survey); background:#e8f5e9; color:#2e7d32; }
+
+    /* 手机端地图调整：给底部导航留空间 */
+    @media (max-width:767px) {
+      #map { bottom:var(--bottom-nav-h); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ 顶部导航栏 ══ -->
+<div class="topbar">
+  <div class="logo">大丰区 <span>购物业态</span> POI</div>
+  <div class="spacer"></div>
+  <div class="badge">
+    <span class="num" id="top-count">0</span>
+    <span class="lbl">城区POI</span>
+  </div>
+  <div class="badge green">
+    <span class="num" id="top-surveyed">0</span>
+    <span class="lbl">已调研</span>
+  </div>
+</div>
+
+<!-- ══ 地图 ══ -->
+<div id="map"></div>
+
+<!-- ══ 地图浮动控件 ══ -->
+<div class="map-fab-group">
+  <button class="map-fab active-map" id="btn-normal">🗺 普通图</button>
+  <button class="map-fab" id="btn-satellite">🛰 卫星图</button>
+  <button class="map-fab active-view" id="btn-marker">📍 标记点</button>
+  <button class="map-fab" id="btn-heatmap">🔥 热力图</button>
+  <button class="map-fab active-boundary" id="btn-boundary">⬜ 边界</button>
+  <button class="map-fab" id="btn-fit">⊞ 适应</button>
+</div>
+
+<!-- ══ 桌面端侧边栏 ══ -->
+<div class="sidebar" id="sidebar">
+  <div class="panel-tabs" id="desktop-tabs">
+    <div class="panel-tab active" data-tab="filter">筛选</div>
+    <div class="panel-tab" data-tab="stats">统计</div>
+    <div class="panel-tab" data-tab="list">列表</div>
+  </div>
+  <div class="switch-row">
+    <button class="sw-btn active-view" id="d-btn-marker">📍 标记点</button>
+    <button class="sw-btn" id="d-btn-heatmap">🔥 热力图</button>
+  </div>
+  <div class="switch-row">
+    <button class="sw-btn active-map" id="d-btn-normal">🗺 普通地图</button>
+    <button class="sw-btn" id="d-btn-satellite">🛰 卫星图</button>
+  </div>
+  <div class="survey-filter">
+    <button class="sf-btn active" id="d-sf-all">全部</button>
+    <button class="sf-btn" id="d-sf-unsurveyed">未调研</button>
+    <button class="sf-btn surveyed" id="d-sf-surveyed">已调研</button>
+  </div>
+  <div class="panel-content active" id="d-tab-filter">
+    <div id="d-filter-content"></div>
+  </div>
+  <div class="panel-content" id="d-tab-stats">
+    <div class="stat-cards" id="d-stat-cards"></div>
+    <div class="chart-wrap"><canvas id="pie-chart"></canvas></div>
+  </div>
+  <div class="panel-content" id="d-tab-list">
+    <input type="text" class="search-box" id="d-search" placeholder="搜索名称或地址...">
+    <div id="d-poi-list"></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--color-mall)"></div>商场</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--color-conv)"></div>便民店</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--color-super)"></div>超市</div>
+    <div class="legend-item"><div class="legend-ring"></div>已调研</div>
+  </div>
+</div>
+
+<!-- ══ 手机端底部导航 ══ -->
+<div class="bottom-nav">
+  <button class="bottom-nav-item" id="m-tab-filter" onclick="openDrawer('filter')">
+    <span class="icon">🔍</span><span>筛选</span>
+  </button>
+  <button class="bottom-nav-item" id="m-tab-stats" onclick="openDrawer('stats')">
+    <span class="icon">📊</span><span>统计</span>
+  </button>
+  <button class="bottom-nav-item" id="m-tab-list" onclick="openDrawer('list')">
+    <span class="icon">📋</span><span>列表</span>
+  </button>
+  <button class="bottom-nav-item" id="m-tab-collect" onclick="openDrawer('collect')">
+    <span class="icon">⚙</span><span>采集</span>
+  </button>
+</div>
+
+<!-- ══ 手机端底部抽屉 ══ -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title" id="drawer-title">筛选</div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<!-- ══ 采集面板（桌面端右下角） ══ -->
+<div class="collect-panel" id="collect-panel-desktop">
+  <div class="collect-header" onclick="toggleCollect()">
+    <span>⚙ 更新采集（高级）</span>
+    <span id="collect-arrow">▲</span>
+  </div>
+  <div class="collect-body" id="collect-body">
+    <div class="quota-row">
+      <div class="quota-item"><div class="qnum" id="q-used">0</div><div class="qlbl">今日已用</div></div>
+      <div class="quota-item"><div class="qnum" id="q-remain">1000</div><div class="qlbl">剩余估算</div></div>
+      <div class="quota-item"><div class="qnum">1000</div><div class="qlbl">日上限</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="collect-row">
+      <button class="collect-btn primary" id="btn-collect">▶ 重新采集</button>
+      <button class="collect-btn secondary" id="btn-csv">⬇ CSV</button>
+      <button class="collect-btn secondary" id="btn-json">⬇ JSON</button>
+    </div>
+    <div class="collect-log" id="collect-log">[ 预置数据已加载 ] 打开即可查看城区 POI</div>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- 高德地图 JS API 2.0 -->
+<script>
+window._AMapSecurityConfig = { securityJsCode: '93ce183d2ffb8e7504ba9e1467cad89e' };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=2851cbaefe12428149361f07b1fc6724&plugin=AMap.HeatMap,AMap.Scale,AMap.TileLayer"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  预置 POI 数据（97条城区数据）
+// ═══════════════════════════════════════════════════════════
+const RAW_POIS = [
+  {"name":"吾悦广场(大丰店)","id":"B0FFK8FLUP","location":"120.453139,33.212343","type":"购物服务;商场;购物中心","typecode":"060101","address":"常新北路东、红星河与新村路之间","adname":"大丰区"},
+  {"name":"大润发(大丰店)","id":"B02030JK58","location":"120.464502,33.203977","type":"购物服务;超级市场;超市","typecode":"060400","address":"幸福东大街7号","adname":"大丰区"},
+  {"name":"美庐天地(中交美庐城店)","id":"B0FFI88G8E","location":"120.461318,33.194802","type":"购物服务;商场;普通商场","typecode":"060102","address":"黄海东路与幸福巷交叉口东120米","adname":"大丰区"},
+  {"name":"万佳城市广场","id":"B0FFGY3E4S","location":"120.486744,33.207104","type":"购物服务;商场;普通商场","typecode":"060102","address":"春柳路与幸福东大街交汇处东北侧","adname":"大丰区"},
+  {"name":"大丰圆鼎市民广场","id":"B0H2R74F9R","location":"120.448124,33.199233","type":"购物服务;商场;商场","typecode":"060100","address":"健康西路27号","adname":"大丰区"},
+  {"name":"欧蓓莎国际购物中心","id":"B0203163NQ","location":"120.460975,33.210770","type":"购物服务;商场;购物中心","typecode":"060101","address":"人民北路148号","adname":"大丰区"},
+  {"name":"雅家乐·悦+精品超市(大丰东方1号店)","id":"B0HDYZRH4B","location":"120.483361,33.209839","type":"购物服务;超级市场;超市","typecode":"060400","address":"东方1号创意小镇4号楼","adname":"大丰区"},
+  {"name":"悦家永鲜超市","id":"B0HRSAPL4A","location":"120.447899,33.199132","type":"购物服务;超级市场;超市","typecode":"060400","address":"圆鼎市民广场","adname":"大丰区"},
+  {"name":"十足便利店(盐城大丰吾悦广场店)","id":"B0KKTSM5M3","location":"120.454275,33.212825","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"吾悦广场S-5幢M117-119室","adname":"大丰区"},
+  {"name":"十足便利店(盐城永泰广场店)","id":"B0I1AHBKLV","location":"120.461286,33.200758","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康东路与人民南路交叉口西北220米","adname":"大丰区"},
+  {"name":"海聚生活广场","id":"B0FFFF9FFD","location":"120.455243,33.218997","type":"购物服务;商场;商场","typecode":"060100","address":"大中镇通港大道77号","adname":"大丰区"},
+  {"name":"来莱综合商店","id":"B0FFGIVXYN","location":"120.450881,33.207050","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"飞达液化站斜对面","adname":"大丰区"},
+  {"name":"联都超市(南翔东路店)","id":"B02031923N","location":"120.468810,33.182300","type":"购物服务;超级市场;超市","typecode":"060400","address":"大中镇兴业路2号","adname":"大丰区"},
+  {"name":"华阳超市(幸福东大街店)","id":"B0FFG8B9FH","location":"120.461500,33.203500","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"幸福东大街附近","adname":"大丰区"},
+  {"name":"苏果便利(人民南路店)","id":"B0203193UX","location":"120.462000,33.197000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路附近","adname":"大丰区"},
+  {"name":"华阳超市(裕华桥店)","id":"B0203193UW","location":"120.546170,33.199979","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"黄海南路一号","adname":"大丰区"},
+  {"name":"华润苏果(康宁小区店)","id":"B0FFI5IRXT","location":"120.470536,33.199861","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇健康东路79号","adname":"大丰区"},
+  {"name":"LAWSON罗森(鸿基大厦店)","id":"B0J1V56ATK","location":"120.465650,33.196417","type":"购物服务;便民商店/便利店;便利店","typecode":"060201","address":"大华路与军政巷十字路口西北角","adname":"大丰区"},
+  {"name":"好想来零食乐园(大丰一店)","id":"B0IG4A0I5L","location":"120.459887,33.196595","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"公农东路133号1幢2幢","adname":"大丰区"},
+  {"name":"LAWSON罗森(育红东路店)","id":"B0J10ADQCE","location":"120.461201,33.192078","type":"购物服务;便民商店/便利店;便利店","typecode":"060201","address":"中交美庐城南门对面","adname":"大丰区"},
+  {"name":"LAWSON罗森(香堤雅郡花苑店)","id":"B0J1VR21DB","location":"120.443547,33.204539","type":"购物服务;便民商店/便利店;便利店","typecode":"060201","address":"香堤雅郡西门北侧","adname":"大丰区"},
+  {"name":"苏果便利店(健康西路店)","id":"B0HD9AYNZK","location":"120.453193,33.199014","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康西路汇豪嘉苑1号楼","adname":"大丰区"},
+  {"name":"7-ELEVEn(吾悦广场大丰店)","id":"B0J0LHRGCB","location":"120.451722,33.211567","type":"购物服务;便民商店/便利店;7-ELEVEn便利店","typecode":"060201","address":"吾悦广场(大丰店)","adname":"大丰区"},
+  {"name":"华润苏果(御景嘉园店)","id":"B0FFGWLBXF","location":"120.439515,33.197743","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康西路99号御景嘉园7号109室","adname":"大丰区"},
+  {"name":"大丰市多多超市(西康北路店)","id":"B02030264X","location":"120.436912,33.202296","type":"购物服务;超级市场;超市","typecode":"060400","address":"西康北路与西康南路交叉口东北100米","adname":"大丰区"},
+  {"name":"阜丰超市","id":"B0FFGXDYYZ","location":"120.463629,33.211891","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇人民北路","adname":"大丰区"},
+  {"name":"旺旺超市(张謇路店)","id":"B0GK1CZ21Q","location":"120.446567,33.173185","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"张謇西路新民南小区A区7号楼1-6号","adname":"大丰区"},
+  {"name":"华润苏果(朝阳景都店)","id":"B0FFFRNMRP","location":"120.471472,33.194886","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"朝阳景都西门北50米","adname":"大丰区"},
+  {"name":"大华生活超市(悦城华府店)","id":"B0JG9U8GOQ","location":"120.457032,33.209168","type":"购物服务;超级市场;超市","typecode":"060400","address":"飞达东路附近","adname":"大丰区"},
+  {"name":"华阳超市(人民南路店)","id":"B0203193UV","location":"120.463000,33.192000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路附近","adname":"大丰区"},
+  {"name":"苏果便利(健康东路店)","id":"B0FFG8B9FA","location":"120.469000,33.200000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康东路附近","adname":"大丰区"},
+  {"name":"新百有限公司百货大楼","id":"B020301FDO","location":"120.463791,33.195062","type":"购物服务;商场;普通商场","typecode":"060102","address":"人民南路128号","adname":"大丰区"},
+  {"name":"三小超市(益民东路店)","id":"B0H3MZ9PZP","location":"120.459891,33.188416","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"益民东路8-1","adname":"大丰区"},
+  {"name":"大丰祥荣超市(城南家园店)","id":"B0FFL6591P","location":"120.465047,33.180116","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"城南家园西门旁","adname":"大丰区"},
+  {"name":"开心超市(康平北路店)","id":"B0FFH81XO0","location":"120.469761,33.215409","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"康平路新东苑40号一层102号","adname":"大丰区"},
+  {"name":"姐妹批发超市","id":"B020318T5X","location":"120.445357,33.191939","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇育红路百富达小区","adname":"大丰区"},
+  {"name":"香堤超市(香堤雅郡花苑店)","id":"B0FFG87KW9","location":"120.443661,33.203294","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"香堤雅郡花苑西1门南100米","adname":"大丰区"},
+  {"name":"乐阳超市(嘉英阳光城市东区店)","id":"B02030JAFR","location":"120.445639,33.197939","type":"购物服务;超级市场;超市","typecode":"060400","address":"健康西路88-12附近","adname":"大丰区"},
+  {"name":"永昌超市(金丰南大街店)","id":"B020302UTN","location":"120.456200,33.193344","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"金丰南大街95之20-21","adname":"大丰区"},
+  {"name":"红霞超市(恒生南苑店)","id":"B020300C04","location":"120.464130,33.191492","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路170之19-20","adname":"大丰区"},
+  {"name":"邻家超市(飞达西路店)","id":"B0FFHO3GL1","location":"120.451023,33.206536","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中街道飞达西路品尚雅居北门往东100米","adname":"大丰区"},
+  {"name":"银河超市(银河花园店)","id":"B0FFFVHHVA","location":"120.443712,33.192263","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"育红路与大民线交叉口东120米","adname":"大丰区"},
+  {"name":"乐美汇超市(瀚华苑店)","id":"B0HKU7005B","location":"120.473457,33.208192","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"瀚华苑1号楼105","adname":"大丰区"},
+  {"name":"华苑超市(大华路店)","id":"B0FFFRZ56C","location":"120.466000,33.196000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大华路附近","adname":"大丰区"},
+  {"name":"中交·美庐城营销中心","id":"B0FFGIW4P4","location":"120.462138,33.194513","type":"购物服务;商场;普通商场","typecode":"060102","address":"黄海东路64号","adname":"大丰区"},
+  {"name":"双华健便利店(城南家园店)","id":"B0HKJ5Y651","location":"120.465427,33.181881","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"南翔东路城南家园","adname":"大丰区"},
+  {"name":"育红平价超市","id":"B020319C1U","location":"120.460909,33.191622","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇育红小区","adname":"大丰区"},
+  {"name":"兰凤超市","id":"B0FFG853BF","location":"120.453465,33.194660","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"黄海西路10-18","adname":"大丰区"},
+  {"name":"日杂百货","id":"B0FFIZB20K","location":"120.463718,33.201231","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大新南路与五金巷交叉口东南20米","adname":"大丰区"},
+  {"name":"百姓批发超市(人民北路店)","id":"B0203023SD","location":"120.461609,33.215341","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇人民北路宏欣商住楼","adname":"大丰区"},
+  {"name":"陈兰百货批发部","id":"B020319B5B","location":"120.466714,33.198469","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇城中菜场","adname":"大丰区"},
+  {"name":"长平百货商店","id":"B0FFGYI1IU","location":"120.451660,33.206570","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"解困房宿舍区东南侧190米","adname":"大丰区"},
+  {"name":"朝阳超市(益民东路店)","id":"B0FFJ5TTBP","location":"120.462627,33.188665","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇镇南一村1号楼","adname":"大丰区"},
+  {"name":"果果食品超市(中交美庐城店)","id":"B0FFIHJX0V","location":"120.462253,33.192497","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"中交美庐城南门东110米","adname":"大丰区"},
+  {"name":"玉萍批发商行","id":"B020302VB5","location":"120.464803,33.183233","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路200-7","adname":"大丰区"},
+  {"name":"蝴蝶湾北门小露百货商场","id":"B0FFHTM617","location":"120.441787,33.180890","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"蝴蝶湾","adname":"大丰区"},
+  {"name":"小春超市(健康西路店)","id":"B020302RF7","location":"120.450115,33.198465","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康西路16-12","adname":"大丰区"},
+  {"name":"社区百货(健康小区店)","id":"B0FFG84YBW","location":"120.471172,33.201954","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇健康小区西门","adname":"大丰区"},
+  {"name":"新军商店","id":"B0FFI5IK8H","location":"120.449689,33.206974","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"飞达西路23号","adname":"大丰区"},
+  {"name":"今世缘森雨批发超市","id":"B02030JJT2","location":"120.464519,33.187052","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路4号","adname":"大丰区"},
+  {"name":"华苑超市(康平路店)","id":"B0FFFRZ56D","location":"120.470000,33.207000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"康平路附近","adname":"大丰区"},
+  {"name":"兴凤商店(御景嘉园店)","id":"B0FFGWLBX2","location":"120.439055,33.197614","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"健康西路御景嘉园北门","adname":"大丰区"},
+  {"name":"华苑超市(健康西路店)","id":"B0FFFRZ56B","location":"120.454698,33.199102","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇健康西路7-3","adname":"大丰区"},
+  {"name":"健康超市","id":"B020300CBD","location":"120.470399,33.199573","type":"购物服务;超级市场;超市","typecode":"060400","address":"健康东路68-8","adname":"大丰区"},
+  {"name":"盐禾园超市","id":"B0IDAZ1JEV","location":"120.456325,33.202161","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"幸福东大街2-1号","adname":"大丰区"},
+  {"name":"金丰烟酒世界(欧蓓莎店)","id":"B0FFHNPMRV","location":"120.461642,33.212650","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"欧蓓莎城市广场东门南120米","adname":"大丰区"},
+  {"name":"佳人生活超市","id":"B0I3F12T8W","location":"120.459782,33.181959","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中街道南翔东路香颂园","adname":"大丰区"},
+  {"name":"懒猫超市(新村东路店)","id":"B0G355USJQ","location":"120.466540,33.211740","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"新村东路与金三角路交叉口东40米","adname":"大丰区"},
+  {"name":"华润苏果(幸福东大街店)","id":"B0FFG84XTK","location":"120.461136,33.202762","type":"购物服务;超级市场;超市","typecode":"060400","address":"人民南路与幸福东大街交叉口西150米","adname":"大丰区"},
+  {"name":"鑫沣源平价超市(人民北路店)","id":"B0FFGPKEJB","location":"120.461014,33.227168","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民北路388号1幢","adname":"大丰区"},
+  {"name":"好客士24h便利店(云尚北店)","id":"B0K3TLTCRZ","location":"120.450648,33.210502","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"金辉云尚北大门西侧","adname":"大丰区"},
+  {"name":"琪琪百货(金丰北大街店)","id":"B0IUVSMBTT","location":"120.452733,33.213632","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"吾悦华府16幢M101室","adname":"大丰区"},
+  {"name":"老奚商店(同德农民公寓店)","id":"B0FFHZV3XV","location":"120.454600,33.209313","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"金丰北大街同德农民公寓西四村42号","adname":"大丰区"},
+  {"name":"北郊便利超市","id":"B0H0Z7WBWK","location":"120.453829,33.218553","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"海聚生活广场汽配商城向西200米","adname":"大丰区"},
+  {"name":"苏果便利店(金丰西大街店)","id":"B0203193UI","location":"120.456295,33.191114","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"金丰南大街101-25","adname":"大丰区"},
+  {"name":"华润苏果(三水嘉苑店)","id":"B0FFFPN9RU","location":"120.447358,33.198158","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"常新路西侧三水嘉苑8幢105-1室","adname":"大丰区"},
+  {"name":"华苑超市(工农路店)","id":"B0FFFRZ56F","location":"120.458000,33.197000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"工农路附近","adname":"大丰区"},
+  {"name":"佳百汇超市(金润嘉园店)","id":"B0FFGAE4WN","location":"120.439410,33.202825","type":"购物服务;超级市场;超市","typecode":"060400","address":"金润嘉园东入口","adname":"大丰区"},
+  {"name":"便民商店(大中教师公寓店)","id":"B0FFHDXDNH","location":"120.455299,33.188635","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中教师公寓南门旁","adname":"大丰区"},
+  {"name":"贝贝超市","id":"B0FFFRZ7OW","location":"120.435618,33.197468","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇丰中初中部南门学苑公寓3号楼","adname":"大丰区"},
+  {"name":"百润发平价超市(大丰三院分院店)","id":"B0203023PK","location":"120.465912,33.207318","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"飞达东路18-3","adname":"大丰区"},
+  {"name":"惠购便利店","id":"B0HRVOEN3B","location":"120.484148,33.200195","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大华路188号东方汇贤居","adname":"大丰区"},
+  {"name":"利萍便民超市","id":"B0HU7SYS9F","location":"120.444133,33.181202","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"南翔西路100号","adname":"大丰区"},
+  {"name":"华苑超市(飞达路店)","id":"B0FFFRZ56G","location":"120.453000,33.205000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"飞达路附近","adname":"大丰区"},
+  {"name":"鑫毅百货(恒生南苑店)","id":"B0G0OCW65T","location":"120.464125,33.191130","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"人民南路170-31号楼门市","adname":"大丰区"},
+  {"name":"聚之缘超市","id":"B0J2CZ7B7D","location":"120.430519,33.209668","type":"购物服务;超级市场;超市","typecode":"060400","address":"桃李风华11号106","adname":"大丰区"},
+  {"name":"紫云便利店(西康南路店)","id":"B0FFFWXNEN","location":"120.438615,33.178799","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"丰惠蝴蝶湾小区西门旁","adname":"大丰区"},
+  {"name":"源鑫平价超市(东方锦绣北城店)","id":"B020319BX8","location":"120.450225,33.196125","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"工农西路209-211号","adname":"大丰区"},
+  {"name":"馋猫口袋食品店","id":"B0G221X8CG","location":"120.464029,33.194636","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大新南路215-1号","adname":"大丰区"},
+  {"name":"好人家批发部","id":"B020302BJY","location":"120.466108,33.198753","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"城中市场北门","adname":"大丰区"},
+  {"name":"晓云商店(聚龙苑店)","id":"B0FFFRZA8W","location":"120.448782,33.192552","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"大中镇育红西路聚龙苑1028","adname":"大丰区"},
+  {"name":"幸福便民(幸福小区店)","id":"B020302SWW","location":"120.458542,33.200576","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"金丰南大街4号幸福小区","adname":"大丰区"},
+  {"name":"千滋百味(康平北路店)","id":"B0FFFS31SL","location":"120.470270,33.204296","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"康平北路人民公园综合大楼","adname":"大丰区"},
+  {"name":"华苑超市(通港路店)","id":"B0FFFRZ56H","location":"120.456000,33.220000","type":"购物服务;便民商店/便利店;便民商店","typecode":"060200","address":"通港路附近","adname":"大丰区"},
+  {"name":"百盛生活超市","id":"B0FFJUPCWE","location":"120.430000,33.207000","type":"购物服务;超级市场;超市","typecode":"060400","address":"金海路附近","adname":"大丰区"}
+];
+
+// 城区边界
+const BBOX = { minLng:120.42, maxLng:120.52, minLat:33.17, maxLat:33.235 };
+
+// 去重 + 城区过滤
+const seen = new Set();
+const ALL_POIS = RAW_POIS.filter(p => {
+  if (seen.has(p.id)) return false;
+  seen.add(p.id);
+  const [lng,lat] = p.location.split(',').map(Number);
+  return lng>=BBOX.minLng && lng<=BBOX.maxLng && lat>=BBOX.minLat && lat<=BBOX.maxLat;
+});
+
+// ── 调研状态持久化 ──
+const SURVEY_KEY = 'df_poi_surveyed_v2';
+function loadSurveyed() {
+  try { return new Set(JSON.parse(localStorage.getItem(SURVEY_KEY)||'[]')); } catch(e) { return new Set(); }
+}
+function saveSurveyed() { localStorage.setItem(SURVEY_KEY, JSON.stringify([...surveyedIds])); }
+let surveyedIds = loadSurveyed();
+function toggleSurveyed(id) {
+  surveyedIds.has(id) ? surveyedIds.delete(id) : surveyedIds.add(id);
+  saveSurveyed();
+}
+
+// ── 类别工具 ──
+const MALL_CODES  = new Set(['060100','060101','060102']);
+const CONV_CODES  = new Set(['060200','060201','060202']);
+const SUPER_CODES = new Set(['060400','060401','060402','060403','060404','060405','060406','060407','060408','060409','060411','060413','060414','060415']);
+
+function getPrimaryCode(tc) {
+  for (const c of tc.split('|').map(s=>s.trim()))
+    if (MALL_CODES.has(c)||CONV_CODES.has(c)||SUPER_CODES.has(c)) return c;
+  return tc.split('|')[0].trim();
+}
+function getCategory(code) {
+  if (MALL_CODES.has(code))  return 'mall';
+  if (CONV_CODES.has(code))  return 'conv';
+  if (SUPER_CODES.has(code)) return 'super';
+  return 'other';
+}
+const CAT_COLOR = {mall:'#e53935',conv:'#43a047',super:'#1e88e5',other:'#757575'};
+const CAT_LABEL = {mall:'商场类',conv:'便民商店',super:'超级市场',other:'其他'};
+
+// ── 全局状态 ──
+let map, satelliteLayer, roadNetLayer, heatmap, boundaryRect, infoWindow;
+let dotMarkers=[], ringMarkers=[];
+let currentView='marker', currentMapType='normal', showBoundary=true;
+let surveyFilter='all';
+let pieChart=null, quotaUsed=0, collectRunning=false;
+let activeDrawer=null;
+
+// ── 筛选码 ──
+const ALL_CODES = ['060100','060101','060102','060200','060201','060202',
+  '060400','060401','060402','060403','060404','060405','060406','060407',
+  '060408','060409','060411','060413','060414','060415'];
+const CODE_LABELS = {
+  '060100':'商场','060101':'购物中心','060102':'普通商场',
+  '060200':'便民商店','060201':'便利店','060202':'便民商店',
+  '060400':'超级市场','060401':'综合超市','060402':'大型超市',
+  '060403':'中型超市','060404':'小型超市','060405':'生鲜超市',
+  '060406':'折扣超市','060407':'仓储超市','060408':'会员制超市',
+  '060409':'网红超市','060411':'精品超市','060413':'社区超市',
+  '060414':'便民超市','060415':'平价超市'
+};
+const GROUP_CODES = {
+  mall:['060100','060101','060102'],
+  conv:['060200','060201','060202'],
+  super:['060400','060401','060402','060403','060404','060405','060406','060407','060408','060409','060411','060413','060414','060415']
+};
+
+function getCheckedCodes() {
+  const s = new Set();
+  document.querySelectorAll('input.code-cb:checked').forEach(cb=>s.add(cb.value));
+  return s;
+}
+
+function getFilteredPOIs() {
+  const checked = getCheckedCodes();
+  return ALL_POIS.filter(p => {
+    const codes = p.typecode.split('|').map(s=>s.trim());
+    if (!codes.some(c=>checked.has(c))) return false;
+    if (surveyFilter==='surveyed'   && !surveyedIds.has(p.id)) return false;
+    if (surveyFilter==='unsurveyed' &&  surveyedIds.has(p.id)) return false;
+    return true;
+  });
+}
+
+// ── 地图初始化 ──
+function initMap() {
+  map = new AMap.Map('map', { zoom:13, center:[120.470,33.203], viewMode:'2D' });
+  map.addControl(new AMap.Scale());
+  infoWindow = new AMap.InfoWindow({ offset:new AMap.Pixel(0,-10), closeWhenClickMap:true });
+  satelliteLayer = new AMap.TileLayer.Satellite();
+  roadNetLayer   = new AMap.TileLayer.RoadNet();
+  drawBoundary();
+  renderMarkers();
+  updateStats();
+  updateTopBar();
+  setTimeout(fitBounds, 500);
+}
+
+function drawBoundary() {
+  if (boundaryRect) { map.remove(boundaryRect); boundaryRect=null; }
+  if (!showBoundary) return;
+  boundaryRect = new AMap.Rectangle({
+    bounds: new AMap.Bounds([BBOX.minLng,BBOX.minLat],[BBOX.maxLng,BBOX.maxLat]),
+    strokeColor:'#1976d2', strokeWeight:2, strokeStyle:'dashed',
+    fillColor:'#1976d2', fillOpacity:0.04,
+  });
+  map.add(boundaryRect);
+}
+
+function renderMarkers() {
+  if (dotMarkers.length) { map.remove(dotMarkers); dotMarkers=[]; }
+  if (ringMarkers.length){ map.remove(ringMarkers); ringMarkers=[]; }
+  if (heatmap) heatmap.hide();
+  if (currentView!=='marker') return;
+  const visible = getFilteredPOIs();
+  visible.forEach(poi => {
+    const [lng,lat] = poi.location.split(',').map(Number);
+    const cat = getCategory(getPrimaryCode(poi.typecode));
+    const color = CAT_COLOR[cat];
+    const isSurveyed = surveyedIds.has(poi.id);
+    const dot = new AMap.CircleMarker({
+      center:[lng,lat], radius: isSurveyed?6:7,
+      strokeColor:'#fff', strokeWeight:1.5,
+      fillColor:color, fillOpacity: isSurveyed?0.5:0.92,
+      zIndex:100, extData:poi,
+    });
+    dot.on('click', ()=>openInfoWindow(poi,[lng,lat]));
+    map.add(dot); dotMarkers.push(dot);
+    if (isSurveyed) {
+      const ring = new AMap.CircleMarker({
+        center:[lng,lat], radius:13,
+        strokeColor:'#4caf50', strokeWeight:2.5,
+        fillColor:'#4caf50', fillOpacity:0.08,
+        zIndex:99, extData:poi,
+      });
+      ring.on('click', ()=>openInfoWindow(poi,[lng,lat]));
+      map.add(ring); ringMarkers.push(ring);
+    }
+  });
+  updateTopBar();
+}
+
+function renderHeatmap() {
+  if (dotMarkers.length) { map.remove(dotMarkers); dotMarkers=[]; }
+  if (ringMarkers.length){ map.remove(ringMarkers); ringMarkers=[]; }
+  const visible = getFilteredPOIs();
+  const heatData = visible.map(p => {
+    const [lng,lat] = p.location.split(',').map(Number);
+    return { lng, lat, count:1 };
+  });
+  if (!heatmap) {
+    AMap.plugin('AMap.HeatMap', ()=>{
+      heatmap = new AMap.HeatMap(map,{radius:25,opacity:[0,0.8],gradient:{0.4:'blue',0.65:'lime',1:'red'}});
+      heatmap.setDataSet({data:heatData,max:10}); heatmap.show();
+    });
+  } else {
+    heatmap.setDataSet({data:heatData,max:10}); heatmap.show();
+  }
+  updateTopBar();
+}
+
+function openInfoWindow(poi, lnglat) {
+  const cat = getCategory(getPrimaryCode(poi.typecode));
+  const color = CAT_COLOR[cat];
+  const label = CAT_LABEL[cat];
+  const isSurveyed = surveyedIds.has(poi.id);
+  const content = `
+    <div style="padding:12px 14px;min-width:220px;max-width:280px;font-family:'PingFang SC','Microsoft YaHei',sans-serif;">
+      <div style="font-size:15px;font-weight:700;color:#222;margin-bottom:6px;line-height:1.3;">${poi.name}</div>
+      <div style="font-size:12px;color:#666;margin-bottom:3px;">📍 ${poi.address||'暂无地址'}</div>
+      <div style="font-size:12px;color:#666;margin-bottom:3px;">🗂 ${poi.type.split(';').slice(-1)[0]}</div>
+      <div style="font-size:11px;color:#bbb;margin-bottom:8px;">${lnglat[0].toFixed(6)}, ${lnglat[1].toFixed(6)}</div>
+      <div style="display:flex;gap:4px;margin-bottom:10px;">
+        <span style="background:${color};color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;">${label}</span>
+        <span style="background:#eee;color:#666;font-size:11px;padding:2px 8px;border-radius:10px;">${getPrimaryCode(poi.typecode)}</span>
+      </div>
+      <button class="iw-survey-btn ${isSurveyed?'surveyed':''}" onclick="toggleSurveyMap('${poi.id}')" id="sbtn-${poi.id}">
+        <span id="sbtn-icon-${poi.id}" style="font-size:16px;">${isSurveyed?'✅':'⬜'}</span>
+        <span id="sbtn-text-${poi.id}">${isSurveyed?'已调研（点击取消）':'标记为已调研'}</span>
+      </button>
+    </div>`;
+  infoWindow.setContent(content);
+  infoWindow.open(map, lnglat);
+}
+
+function toggleSurveyMap(id) {
+  toggleSurveyed(id);
+  const isSurveyed = surveyedIds.has(id);
+  const btn  = document.getElementById('sbtn-'+id);
+  const icon = document.getElementById('sbtn-icon-'+id);
+  const text = document.getElementById('sbtn-text-'+id);
+  if (btn)  btn.className  = 'iw-survey-btn'+(isSurveyed?' surveyed':'');
+  if (icon) icon.textContent = isSurveyed?'✅':'⬜';
+  if (text) text.textContent = isSurveyed?'已调研（点击取消）':'标记为已调研';
+  if (currentView==='marker') renderMarkers(); else renderHeatmap();
+  updateStats(); refreshAllLists(); updateTopBar();
+}
+
+function updateTopBar() {
+  const visible = getFilteredPOIs();
+  document.getElementById('top-count').textContent    = visible.length;
+  document.getElementById('top-surveyed').textContent = surveyedIds.size;
+}
+
+function fitBounds() {
+  const visible = getFilteredPOIs();
+  if (!visible.length) return;
+  const lngs = visible.map(p=>parseFloat(p.location.split(',')[0]));
+  const lats  = visible.map(p=>parseFloat(p.location.split(',')[1]));
+  map.setBounds(new AMap.Bounds(
+    [Math.min(...lngs)-.005, Math.min(...lats)-.005],
+    [Math.max(...lngs)+.005, Math.max(...lats)+.005]
+  ));
+}
+
+// ── 统计 ──
+function updateStats() {
+  const total    = ALL_POIS.length;
+  const surveyed = surveyedIds.size;
+  const mall  = ALL_POIS.filter(p=>MALL_CODES.has(getPrimaryCode(p.typecode))).length;
+  const conv  = ALL_POIS.filter(p=>CONV_CODES.has(getPrimaryCode(p.typecode))).length;
+  const sup   = ALL_POIS.filter(p=>SUPER_CODES.has(getPrimaryCode(p.typecode))).length;
+
+  // 桌面端统计卡片
+  const dc = document.getElementById('d-stat-cards');
+  if (dc) dc.innerHTML = statCardsHTML(total,surveyed,mall,conv,sup);
+
+  // 饼图
+  const ctx = document.getElementById('pie-chart');
+  if (ctx) {
+    if (pieChart) pieChart.destroy();
+    pieChart = new Chart(ctx.getContext('2d'), {
+      type:'doughnut',
+      data:{ labels:['商场类','便民商店','超级市场','已调研','待调研'],
+        datasets:[{data:[mall,conv,sup,surveyed,total-surveyed],
+          backgroundColor:['#e53935','#43a047','#1e88e5','#4caf50','#bdbdbd'],borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:true,
+        plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}}
+    });
+  }
+}
+
+function statCardsHTML(total,surveyed,mall,conv,sup) {
+  return `
+    <div class="stat-card blue"><div class="num">${total}</div><div class="lbl">城区POI总数</div></div>
+    <div class="stat-card lime"><div class="num">${surveyed}</div><div class="lbl">已调研</div></div>
+    <div class="stat-card orange"><div class="num">${mall}</div><div class="lbl">商场类</div></div>
+    <div class="stat-card green"><div class="num">${conv}</div><div class="lbl">便民商店</div></div>
+    <div class="stat-card purple"><div class="num">${sup}</div><div class="lbl">超级市场</div></div>
+    <div class="stat-card blue"><div class="num">${total-surveyed}</div><div class="lbl">待调研</div></div>`;
+}
+
+// ── 筛选面板 HTML ──
+function filterHTML() {
+  const codeCounts = {};
+  ALL_POIS.forEach(p=>p.typecode.split('|').map(s=>s.trim()).forEach(c=>{codeCounts[c]=(codeCounts[c]||0)+1;}));
+  const groups = [
+    {key:'mall',  icon:'🏬', label:'商场类',        codes:GROUP_CODES.mall},
+    {key:'conv',  icon:'🏪', label:'便民商店/便利店', codes:GROUP_CODES.conv},
+    {key:'super', icon:'🛒', label:'超级市场',       codes:GROUP_CODES.super},
+  ];
+  return groups.map(g=>`
+    <div class="filter-group">
+      <div class="filter-group-title">
+        <span>${g.icon} ${g.label}</span>
+        <span class="toggle-all" data-group="${g.key}">全选/取消</span>
+      </div>
+      ${g.codes.map(c=>{
+        const n = codeCounts[c]||0;
+        return `<div class="filter-item">
+          <input type="checkbox" class="code-cb" id="cb-${c}" value="${c}" ${n>0?'checked':''}>
+          <label for="cb-${c}">${c} ${CODE_LABELS[c]||c}</label>
+          <span class="count-badge ${n>0?'has-data':''}">${n}</span>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+// ── 列表 HTML ──
+function listHTML(pois) {
+  if (!pois.length) return '<div style="text-align:center;color:#aaa;padding:20px;font-size:13px;">暂无数据</div>';
+  return pois.map(poi=>{
+    const cat = getCategory(getPrimaryCode(poi.typecode));
+    const isSurveyed = surveyedIds.has(poi.id);
+    return `<div class="poi-item${isSurveyed?' surveyed-item':''}" onclick="locatePOI('${poi.id}')">
+      <div class="poi-name">${poi.name}</div>
+      <div class="poi-addr">${poi.address||'暂无地址'}</div>
+      <div class="poi-tags">
+        <span class="poi-type-tag tag-${cat}">${CAT_LABEL[cat]}</span>
+        ${isSurveyed?'<span class="poi-type-tag tag-surveyed">✓ 已调研</span>':''}
+      </div>
+      <div class="poi-check ${isSurveyed?'checked':''}" onclick="event.stopPropagation();toggleFromList('${poi.id}')">${isSurveyed?'✓':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function locatePOI(id) {
+  const poi = ALL_POIS.find(p=>p.id===id);
+  if (!poi) return;
+  const [lng,lat] = poi.location.split(',').map(Number);
+  closeDrawer();
+  map.setCenter([lng,lat]); map.setZoom(17);
+  openInfoWindow(poi,[lng,lat]);
+}
+
+function toggleFromList(id) {
+  toggleSurveyed(id);
+  if (currentView==='marker') renderMarkers(); else renderHeatmap();
+  updateStats(); refreshAllLists(); updateTopBar();
+}
+
+function refreshAllLists() {
+  const pois = getFilteredPOIs();
+  const dl = document.getElementById('d-poi-list');
+  if (dl) dl.innerHTML = listHTML(pois);
+  if (activeDrawer==='list') {
+    const db = document.getElementById('drawer-body');
+    if (db) {
+      const q = db.querySelector('.search-box')?.value?.trim()?.toLowerCase()||'';
+      const filtered = q ? pois.filter(p=>p.name.toLowerCase().includes(q)||(p.address||'').toLowerCase().includes(q)) : pois;
+      const listDiv = db.querySelector('#m-poi-list');
+      if (listDiv) listDiv.innerHTML = listHTML(filtered);
+    }
+  }
+}
+
+// ── 抽屉（手机端） ──
+function openDrawer(type) {
+  activeDrawer = type;
+  const overlay = document.getElementById('drawer-overlay');
+  const drawer  = document.getElementById('drawer');
+  const title   = document.getElementById('drawer-title');
+  const body    = document.getElementById('drawer-body');
+
+  document.querySelectorAll('.bottom-nav-item').forEach(b=>b.classList.remove('active'));
+  const tabMap = {filter:'m-tab-filter',stats:'m-tab-stats',list:'m-tab-list',collect:'m-tab-collect'};
+  document.getElementById(tabMap[type])?.classList.add('active');
+
+  if (type==='filter') {
+    title.textContent = '🔍 类别筛选';
+    body.innerHTML = `
+      <div class="survey-filter" style="margin:-12px -14px 12px;padding:8px 14px;">
+        <button class="sf-btn ${surveyFilter==='all'?'active':''}" onclick="setSurveyFilter('all')">全部</button>
+        <button class="sf-btn ${surveyFilter==='unsurveyed'?'active':''}" onclick="setSurveyFilter('unsurveyed')">未调研</button>
+        <button class="sf-btn surveyed ${surveyFilter==='surveyed'?'active surveyed':''}" onclick="setSurveyFilter('surveyed')">已调研</button>
+      </div>
+      ${filterHTML()}`;
+    body.querySelectorAll('.code-cb').forEach(cb=>{
+      cb.addEventListener('change', ()=>{ onFilterChange(); });
+    });
+    body.querySelectorAll('.toggle-all').forEach(btn=>{
+      btn.addEventListener('click', ()=>toggleGroup(btn.dataset.group));
+    });
+  } else if (type==='stats') {
+    title.textContent = '📊 数据统计';
+    const total=ALL_POIS.length, surveyed=surveyedIds.size;
+    const mall=ALL_POIS.filter(p=>MALL_CODES.has(getPrimaryCode(p.typecode))).length;
+    const conv=ALL_POIS.filter(p=>CONV_CODES.has(getPrimaryCode(p.typecode))).length;
+    const sup=ALL_POIS.filter(p=>SUPER_CODES.has(getPrimaryCode(p.typecode))).length;
+    body.innerHTML = `
+      <div class="stat-cards">${statCardsHTML(total,surveyed,mall,conv,sup)}</div>
+      <div class="chart-wrap"><canvas id="m-pie-chart"></canvas></div>`;
+    const ctx = document.getElementById('m-pie-chart');
+    new Chart(ctx.getContext('2d'),{
+      type:'doughnut',
+      data:{labels:['商场类','便民商店','超级市场','已调研','待调研'],
+        datasets:[{data:[mall,conv,sup,surveyed,total-surveyed],
+          backgroundColor:['#e53935','#43a047','#1e88e5','#4caf50','#bdbdbd'],borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:true,
+        plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}}
+    });
+  } else if (type==='list') {
+    title.textContent = '📋 POI 列表';
+    body.innerHTML = `
+      <input type="text" class="search-box" id="m-search" placeholder="搜索名称或地址...">
+      <div id="m-poi-list">${listHTML(getFilteredPOIs())}</div>`;
+    document.getElementById('m-search').addEventListener('input', e=>{
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = q ? getFilteredPOIs().filter(p=>p.name.toLowerCase().includes(q)||(p.address||'').toLowerCase().includes(q)) : getFilteredPOIs();
+      document.getElementById('m-poi-list').innerHTML = listHTML(filtered);
+    });
+  } else if (type==='collect') {
+    title.textContent = '⚙ 更新采集';
+    body.innerHTML = `
+      <div class="quota-row">
+        <div class="quota-item"><div class="qnum">${quotaUsed}</div><div class="qlbl">今日已用</div></div>
+        <div class="quota-item"><div class="qnum">${Math.max(0,1000-quotaUsed)}</div><div class="qlbl">剩余估算</div></div>
+        <div class="quota-item"><div class="qnum">1000</div><div class="qlbl">日上限</div></div>
+      </div>
+      <div class="collect-row" style="margin-top:8px;">
+        <button class="collect-btn primary" onclick="startCollect()">▶ 重新采集</button>
+        <button class="collect-btn secondary" onclick="exportCSV()">⬇ CSV</button>
+        <button class="collect-btn secondary" onclick="exportJSON()">⬇ JSON</button>
+      </div>
+      <div class="collect-log" id="m-collect-log" style="margin-top:8px;height:100px;">${document.getElementById('collect-log')?.innerHTML||'[ 预置数据已加载 ]'}</div>`;
+  }
+
+  overlay.classList.add('open');
+  drawer.classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+  document.querySelectorAll('.bottom-nav-item').forEach(b=>b.classList.remove('active'));
+  activeDrawer = null;
+}
+
+function setSurveyFilter(val) {
+  surveyFilter = val;
+  // 同步桌面端按钮
+  ['d-sf-all','d-sf-unsurveyed','d-sf-surveyed'].forEach(id=>document.getElementById(id)?.classList.remove('active'));
+  const map2 = {all:'d-sf-all',unsurveyed:'d-sf-unsurveyed',surveyed:'d-sf-surveyed'};
+  document.getElementById(map2[val])?.classList.add('active');
+  if (currentView==='marker') renderMarkers(); else renderHeatmap();
+  refreshAllLists(); updateTopBar();
+  // 刷新抽屉内按钮状态
+  if (activeDrawer==='filter') {
+    document.querySelectorAll('.survey-filter .sf-btn').forEach(b=>b.classList.remove('active'));
+    const btnMap = {all:0,unsurveyed:1,surveyed:2};
+    const btns = document.querySelectorAll('.survey-filter .sf-btn');
+    if (btns[btnMap[val]]) btns[btnMap[val]].classList.add('active');
+  }
+}
+
+function onFilterChange() {
+  if (currentView==='marker') renderMarkers(); else renderHeatmap();
+  refreshAllLists(); updateTopBar();
+  // 同步桌面端复选框
+  const checked = getCheckedCodes();
+  document.querySelectorAll('#d-filter-content .code-cb').forEach(cb=>{
+    cb.checked = checked.has(cb.value);
+  });
+}
+
+function toggleGroup(group) {
+  const codes = GROUP_CODES[group]||[];
+  const allCbs = document.querySelectorAll('.code-cb');
+  const groupCbs = [...allCbs].filter(cb=>codes.includes(cb.value));
+  const allChecked = groupCbs.every(cb=>cb.checked);
+  groupCbs.forEach(cb=>{ cb.checked=!allChecked; });
+  onFilterChange();
+}
+
+// ── 采集 ──
+const API_KEY = '3e72a9a98e8818a097b6e710251dc5f3';
+const TYPES   = '060100|060101|060102|060200|060201|060202|060400|060401|060402|060403|060404|060405|060406|060407|060408|060409|060411|060413|060414|060415';
+
+function log(msg) {
+  ['collect-log','m-collect-log'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML += `\n[${new Date().toLocaleTimeString()}] ${msg}`; el.scrollTop=el.scrollHeight; }
+  });
+}
+
+async function startCollect() {
+  if (collectRunning) return;
+  collectRunning = true;
+  log('开始重新采集...');
+  const newPOIs = [];
+  for (let page=1; page<=8; page++) {
+    log(`请求第 ${page}/8 页...`);
+    try {
+      const url = `https://restapi.amap.com/v5/place/text?types=${encodeURIComponent(TYPES)}&region=320904&city_limit=true&page_size=25&page_num=${page}&key=${API_KEY}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      quotaUsed++;
+      document.getElementById('q-used').textContent   = quotaUsed;
+      document.getElementById('q-remain').textContent = Math.max(0,1000-quotaUsed);
+      document.getElementById('progress-fill').style.width = Math.min(100,quotaUsed/10)+'%';
+      if (data.status!=='1') { log(`第${page}页失败: ${data.info}`); break; }
+      (data.pois||[]).forEach(p=>newPOIs.push(p));
+      log(`第${page}页返回 ${(data.pois||[]).length} 条`);
+      await new Promise(r=>setTimeout(r,300));
+    } catch(e) { log(`第${page}页错误: ${e.message}`); break; }
+  }
+  const existIds = new Set(ALL_POIS.map(p=>p.id));
+  let added=0;
+  newPOIs.filter(p=>{
+    if (!p.location) return false;
+    const [lng,lat]=p.location.split(',').map(Number);
+    return lng>=BBOX.minLng&&lng<=BBOX.maxLng&&lat>=BBOX.minLat&&lat<=BBOX.maxLat;
+  }).forEach(p=>{ if(!existIds.has(p.id)){ALL_POIS.push(p);existIds.add(p.id);added++;} });
+  log(`完成，新增${added}条，共${ALL_POIS.length}条`);
+  if (currentView==='marker') renderMarkers(); else renderHeatmap();
+  updateStats(); refreshAllLists(); updateTopBar(); fitBounds();
+  collectRunning=false;
+}
+
+function exportCSV() {
+  const header = 'id,name,typecode,type,address,longitude,latitude,surveyed';
+  const rows = ALL_POIS.map(p=>{
+    const [lng,lat]=p.location.split(',');
+    return [p.id,`"${p.name}"`,p.typecode,`"${p.type}"`,`"${p.address||''}"`,lng,lat,surveyedIds.has(p.id)?'是':'否'].join(',');
+  });
+  download('大丰区城区POI.csv',[header,...rows].join('\n'),'text/csv');
+}
+function exportJSON() {
+  download('大丰区城区POI.json',JSON.stringify(ALL_POIS.map(p=>({...p,surveyed:surveyedIds.has(p.id)})),null,2),'application/json');
+}
+function download(filename,content,mime) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+content],{type:mime}));
+  a.download=filename; a.click();
+}
+
+function toggleCollect() {
+  const body  = document.getElementById('collect-body');
+  const arrow = document.getElementById('collect-arrow');
+  body.classList.toggle('open');
+  arrow.textContent = body.classList.contains('open')?'▼':'▲';
+}
+
+// ══════════════════════════════════════════════════════════
+//  初始化
+// ══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', ()=>{
+
+  // 渲染桌面端筛选面板
+  const dfc = document.getElementById('d-filter-content');
+  if (dfc) {
+    dfc.innerHTML = filterHTML();
+    dfc.querySelectorAll('.code-cb').forEach(cb=>{
+      cb.addEventListener('change', onFilterChange);
+    });
+    dfc.querySelectorAll('.toggle-all').forEach(btn=>{
+      btn.addEventListener('click', ()=>toggleGroup(btn.dataset.group));
+    });
+  }
+
+  // 桌面端标签页
+  document.querySelectorAll('#desktop-tabs .panel-tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('#desktop-tabs .panel-tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.sidebar .panel-content').forEach(c=>c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('d-tab-'+tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab==='list') {
+        document.getElementById('d-poi-list').innerHTML = listHTML(getFilteredPOIs());
+      }
+      if (tab.dataset.tab==='stats') updateStats();
+    });
+  });
+
+  // 桌面端搜索
+  document.getElementById('d-search')?.addEventListener('input', e=>{
+    const q = e.target.value.trim().toLowerCase();
+    const filtered = q ? getFilteredPOIs().filter(p=>p.name.toLowerCase().includes(q)||(p.address||'').toLowerCase().includes(q)) : getFilteredPOIs();
+    document.getElementById('d-poi-list').innerHTML = listHTML(filtered);
+  });
+
+  // 桌面端调研筛选
+  [['d-sf-all','all'],['d-sf-unsurveyed','unsurveyed'],['d-sf-surveyed','surveyed']].forEach(([id,val])=>{
+    document.getElementById(id)?.addEventListener('click', ()=>{
+      document.querySelectorAll('.survey-filter .sf-btn').forEach(b=>b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      setSurveyFilter(val);
+    });
+  });
+
+  // 桌面端视图切换
+  document.getElementById('d-btn-marker')?.addEventListener('click', ()=>setView('marker'));
+  document.getElementById('d-btn-heatmap')?.addEventListener('click', ()=>setView('heatmap'));
+  document.getElementById('d-btn-normal')?.addEventListener('click', ()=>setMapType('normal'));
+  document.getElementById('d-btn-satellite')?.addEventListener('click', ()=>setMapType('satellite'));
+
+  // 浮动控件
+  document.getElementById('btn-marker').addEventListener('click', ()=>setView('marker'));
+  document.getElementById('btn-heatmap').addEventListener('click', ()=>setView('heatmap'));
+  document.getElementById('btn-normal').addEventListener('click', ()=>setMapType('normal'));
+  document.getElementById('btn-satellite').addEventListener('click', ()=>setMapType('satellite'));
+  document.getElementById('btn-boundary').addEventListener('click', ()=>{
+    showBoundary=!showBoundary; drawBoundary();
+    document.getElementById('btn-boundary').classList.toggle('active-boundary',showBoundary);
+  });
+  document.getElementById('btn-fit').addEventListener('click', fitBounds);
+
+  // 采集
+  document.getElementById('btn-collect').addEventListener('click', startCollect);
+  document.getElementById('btn-csv').addEventListener('click', exportCSV);
+  document.getElementById('btn-json').addEventListener('click', exportJSON);
+
+  // 初始化地图
+  initMap();
+});
+
+function setView(type) {
+  currentView = type;
+  // 浮动按钮
+  document.getElementById('btn-marker').classList.toggle('active-view', type==='marker');
+  document.getElementById('btn-heatmap').classList.toggle('active-view', type==='heatmap');
+  // 桌面端按钮
+  document.getElementById('d-btn-marker')?.classList.toggle('active-view', type==='marker');
+  document.getElementById('d-btn-heatmap')?.classList.toggle('active-view', type==='heatmap');
+  if (type==='marker') renderMarkers(); else renderHeatmap();
+}
+
+function setMapType(type) {
+  currentMapType = type;
+  if (type==='satellite') { map.add(satelliteLayer); map.add(roadNetLayer); }
+  else { map.remove(satelliteLayer); map.remove(roadNetLayer); }
+  // 浮动按钮
+  document.getElementById('btn-normal').classList.toggle('active-map', type==='normal');
+  document.getElementById('btn-satellite').classList.toggle('active-map', type==='satellite');
+  // 桌面端按钮
+  document.getElementById('d-btn-normal')?.classList.toggle('active-map', type==='normal');
+  document.getElementById('d-btn-satellite')?.classList.toggle('active-map', type==='satellite');
+}
+</script>
+</body>
+</html>
